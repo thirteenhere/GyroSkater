@@ -50,6 +50,7 @@ export function createRoadMaterial(){
    float st=fbm(vec2(d*2.6,s*.09)),st2=vnoise(vec2(d*11.,s*.35));
    vec3 c=mix(asphalt,asphalt2,smoothstep(.34,.72,st));
    c*=.9+.2*st2;
+   c+=(vnoise(vec2(d*70.,s*24.))-.5)*.09*detail*(1.-smoothstep(6.,24.,vFog));
    float tyre=exp(-pow((ad-1.7)*1.6,2.))+exp(-pow((ad-3.6)*1.6,2.));
    c*=1.-tyre*.16*smoothstep(.3,.7,fbm(vec2(d*4.,s*.05)));
    c+=(hash(floor(vec2(d*38.,s*38.)))-.5)*.06*(1.-smoothstep(8.,30.,vFog));
@@ -98,24 +99,29 @@ export function createTerrainMaterial(){
    vec3 c=mix(g1,g2,smoothstep(.44,.5,a));
    c=mix(c,g3,smoothstep(.57,.61,b));
    c*=.93+.14*smoothstep(.3,.7,t);
+   float nearF=detail*(1.-smoothstep(14.,55.,vFog));
+   if(nearF>0.){float bl=vnoise(vec2(p.x*19.+vnoise(p*3.)*4.,p.y*7.));c*=1.+(smoothstep(.55,.75,bl)*.22-smoothstep(.45,.2,bl)*.16)*nearF;
+     c*=1.+(vnoise(p*31.)-.5)*.14*nearF;}
    float ad=abs(vSD.y);
    c=mix(soil,c,smoothstep(6.3,7.,ad+(b-.5)*3.));
    gl_FragColor=vec4(applyFog(c),1.);}`});
 }
 
 /* ================= foliage ================= */
-function leafTexture(pine){
- const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');const rr=mulberry(pine?5:9);
- for(let i=0;i<(pine?230:150);i++){
+function leafTexture(pine,q){
+ const size=q?512:128,fine=q?.74:1;
+ const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d');g.scale(size/128,size/128);const rr=mulberry(pine?5:9);
+ for(let i=0;i<(pine?230:150)*(q?1.75:1);i++){
   const a=rr()*6.283,r=Math.sqrt(rr())*52,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*(pine?.62:.95);
   const v=Math.round(205+rr()*50);g.fillStyle='rgb('+v+','+v+','+v+')';
-  g.save();g.translate(x,y);g.rotate(pine?(rr()-.5)*1.1:rr()*3.14);g.beginPath();g.ellipse(0,0,pine?11:9,pine?3.2:5.5,0,0,7);g.fill();g.restore();
+  g.save();g.translate(x,y);g.rotate(pine?(rr()-.5)*1.1:rr()*3.14);g.beginPath();g.ellipse(0,0,(pine?11:9)*fine,(pine?3.2:5.5)*fine,0,0,7);g.fill();
+  if(q){g.strokeStyle='rgba(120,120,120,.7)';g.lineWidth=.45;g.beginPath();g.moveTo(-6,0);g.lineTo(6,0);g.stroke();}g.restore();
  }
  const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;
 }
-function grassTexture(){
- const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');const rr=mulberry(21);
- for(let i=0;i<26;i++){const x=6+rr()*52,h=18+rr()*42,v=Math.round(190+rr()*65);g.fillStyle='rgb('+v+','+v+','+v+')';
+function grassTexture(q){
+ const size=q?256:64;const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d');g.scale(size/64,size/64);const rr=mulberry(21);
+ for(let i=0;i<(q?40:26);i++){const x=6+rr()*52,h=18+rr()*42,v=Math.round(190+rr()*65);g.fillStyle='rgb('+v+','+v+','+v+')';
   g.beginPath();g.moveTo(x-2.6,64);g.lineTo(x+(rr()-.5)*18,64-h);g.lineTo(x+2.6,64);g.fill();}
  return new THREE.CanvasTexture(cv);
 }
@@ -130,9 +136,11 @@ function merge(list){
 function paint(g,fn){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,c=new Float32Array(p.count*3);
  for(let i=0;i<p.count;i++){const v=fn(p.getX(i),p.getY(i),p.getZ(i));c[i*3]=v[0];c[i*3+1]=v[1];c[i*3+2]=v[2];}
  g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;}
+let LEAF=1;
 const SUN=new THREE.Vector3(-.45,.82,.36).normalize();
 /* a clump of leaf cards; vertex colour carries the cel-shaded light: dark teal under, bright lime on top */
 function clump(cx,cy,cz,rx,ry,rz,cards,size){
+ cards=Math.round(cards*LEAF);size/=Math.pow(LEAF,.3);
  const out=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),n=new THREE.Vector3();
  for(let i=0;i<cards;i++){
   const u=R(-1,1),a=R(0,6.283),f=Math.sqrt(1-u*u),rad=R(.62,1);
@@ -153,10 +161,8 @@ function trunkGeo(h,r,lean){
  return paint(g,(x)=>x>0?[.62,.62,.62]:[1,1,1]);
 }
 export function createFoliage(){
- const pineTex=leafTexture(true),leafTex=leafTexture(false),grassTex=grassTexture();
- const mk=(map,color)=>new THREE.MeshBasicMaterial({map,color,vertexColors:true,alphaTest:.5,side:THREE.DoubleSide});
- const mats={pine:mk(pineTex,'#2f7d3c'),leaf:mk(leafTex,'#4c9a35'),bush:mk(leafTex,'#3f8c34'),
-  grass:new THREE.MeshBasicMaterial({map:grassTex,color:'#5da336',alphaTest:.45,side:THREE.DoubleSide}),
+ const mk=color=>new THREE.MeshBasicMaterial({color,vertexColors:true,alphaTest:.5,side:THREE.DoubleSide});
+ const mats={pine:mk('#2f7d3c'),leaf:mk('#4c9a35'),bush:mk('#3f8c34'),grass:mk('#5da336'),
   trunk:new THREE.MeshBasicMaterial({color:'#5e4638',vertexColors:true})};
  function pine(){const leaves=[];const h=R(6,7.4),lean=R(-.35,.35);
   [[h,1.5,.7,0],[h*.84,2.0,.62,.8],[h*.68,1.8,.55,-1.0],[h*.55,1.35,.45,.9]].forEach(([y,r,ry,dx],i)=>
@@ -165,10 +171,22 @@ export function createFoliage(){
  function broad(){const leaves=[];const h=R(3.6,4.6);
   leaves.push(...clump(0,h,0,2.1,1.7,2.1,130,.9),...clump(1.1,h-.9,.4,1.4,1.1,1.4,55,.8),...clump(-1.2,h-.6,-.3,1.3,1.1,1.3,55,.8));
   return {trunk:trunkGeo(h-.6,.24,.1),leaves:merge(leaves),mat:mats.leaf};}
- const bush=merge([...clump(0,.45,0,1.1,.75,1.1,56,.62),...clump(.8,.3,.3,.7,.5,.7,22,.5)]);
  const gp=[0,1.05,2.1].map(a=>paint(new THREE.PlaneGeometry(1,.62).translate(0,.28,0).rotateY(a),(x,y)=>y>.2?[1.15,1.15,1]:[.8,.85,.9]));
- const tuft=merge(gp);mats.grass.vertexColors=true;
- return {mats,trees:[pine(),pine(),pine(),broad(),broad()],bush,tuft};
+ const fol={mats,trees:[],bush:null,tuft:merge(gp),
+  /* q: 0 normal, 1 ultra, 2 max */
+  build(q,aniso,smoothEdges){
+   LEAF=[1,1.6,2.2][q];
+   for(const t of this.trees){t.trunk.dispose();t.leaves.dispose();}if(this.bush)this.bush.dispose();
+   this.trees=[pine(),pine(),pine(),broad(),broad()];
+   this.bush=merge([...clump(0,.45,0,1.1,.75,1.1,56,.62),...clump(.8,.3,.3,.7,.5,.7,22,.5)]);
+   const tex=[leafTexture(true,q),leafTexture(false,q),grassTexture(q)];tex.forEach(t=>t.anisotropy=aniso);
+   const old=new Set([mats.pine.map,mats.leaf.map,mats.grass.map]);
+   mats.pine.map=tex[0];mats.leaf.map=mats.bush.map=tex[1];mats.grass.map=tex[2];mats.grass.alphaTest=.45;
+   old.forEach(t=>t&&t.dispose());
+   for(const k of['pine','leaf','bush','grass']){mats[k].alphaToCoverage=smoothEdges;mats[k].needsUpdate=true;}
+  }};
+ fol.build(0,4,false);
+ return fol;
 }
 
 /* ================= chunked scenery ================= */

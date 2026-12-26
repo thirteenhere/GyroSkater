@@ -54,6 +54,11 @@ h1 small{display:block;font-size:13px;color:#ffc21a;letter-spacing:4px;margin-to
 .sw{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.35)}
 .sw.on{border-color:#fff;box-shadow:0 0 0 3px #ffc21a}
 #playBtn,.big{width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#ffc21a;color:#14254f;font-size:20px}
+.gfx{display:flex;gap:4px}.gfx button{flex:1;background:rgba(255,255,255,.1);border:2px solid transparent;border-radius:10px;padding:6px 2px;font-size:11.5px;font-weight:800}
+.gfx button.on{border-color:#ffc21a;background:rgba(255,194,26,.2)}
+.resLine{font-size:10.5px;opacity:.6;margin-top:4px;text-align:center}
+#lost{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1565c8;z-index:10;font-weight:800;line-height:1.6}
+.ov .card{max-height:100%;overflow-y:auto}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.opts .btn{text-align:center;text-transform:capitalize}
 #bestLine,.hint{text-align:center;font-size:11.5px;opacity:.75;margin-top:8px;line-height:1.5}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,14,44,.45);padding:16px;z-index:5}
@@ -74,7 +79,7 @@ h1 small{display:block;font-size:13px;color:#ffc21a;letter-spacing:4px;margin-to
  <div id="topL"><div id="timer">0:00.0</div><div id="renGap">Ren 5 m ahead</div></div>
  <div id="keys"><kbd>←</kbd><kbd>→</kbd> steer <kbd>↑</kbd> speed up <kbd>Space</kbd> slide in corners <kbd>J</kbd> jump</div>
  <button id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
- <canvas id="mini" width="120" height="240"></canvas>
+ <canvas id="mini" width="360" height="720"></canvas>
  <div id="toast"><div id="tTitle"></div><div id="tSub"></div></div>
  <div id="speedBox"><div id="speed">0</div><span>km/h</span></div>
  <div id="score">0</div>
@@ -89,17 +94,20 @@ h1 small{display:block;font-size:13px;color:#ffc21a;letter-spacing:4px;margin-to
  <button id="playBtn">▶ PLAY</button>
  <div class="opts">
   <button class="btn" id="gyroBtn">📱 Tilt: off</button><button class="btn" id="calBtn" style="display:none">◎ Recentre</button>
-  <button class="btn" id="gfxBtn">✨ Graphics</button><button class="btn" id="muteBtn">🔊 Sound: on</button>
+  <button class="btn" id="muteBtn">🔊 Sound: on</button>
   <button class="btn" id="fsBtn">⛶ Full screen</button>
  </div>
+ <div class="lbl">Graphics</div><div class="gfx"><button data-gfx="low">Low</button><button data-gfx="mid">Mid</button><button data-gfx="high">High</button><button data-gfx="ultra">Ultra</button><button data-gfx="max">Max</button></div><div class="resLine"></div>
  <div id="bestLine"></div>
  <p class="hint">← → steer · ↑ speed up · Space slide · J jump · P pause<br>Touch: drag to steer, tap to jump, or use the buttons</p>
 </div>
 <div class="ov" id="pauseOv"><div class="card"><h2>Paused</h2><div class="stats" id="pauseStats"></div>
+ <div class="lbl">Graphics</div><div class="gfx"><button data-gfx="low">Low</button><button data-gfx="mid">Mid</button><button data-gfx="high">High</button><button data-gfx="ultra">Ultra</button><button data-gfx="max">Max</button></div><div class="resLine"></div>
  <button class="big" id="resumeBtn">RESUME</button><button class="btn" id="restartBtn">↻ Restart</button><button class="btn" id="quitBtn">Menu</button></div></div>
 <div class="ov" id="overOv"><div class="card"><h2 id="overTitle">Wipeout</h2><div class="stats" id="overStats"></div>
  <button class="big" id="againBtn">SKATE AGAIN</button><button class="btn" id="menuBtn">Menu</button></div></div>
 <div id="sig">Made with ❤️ by Thirtéèn</div>
+<div id="lost">This graphics level was too heavy for this device.<br>Close and reopen the game; it will start on High.</div>
 <div id="loading">Painting the sky…</div>
 <script type="module" src="./js/main.js"></script>
 </body></html>

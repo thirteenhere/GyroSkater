@@ -19,16 +19,16 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+1
 /* uniforms shared by every custom shader, so a map change recolours everything at once */
 export const U={
  fogColor:{value:C('#a9d3f2')},fogNear:{value:70},fogFar:{value:380},
- time:{value:0}
+ time:{value:0},detail:{value:0}
 };
 export const FOG_V='varying float vFog;';
-export const FOG_F=`uniform vec3 fogColor;uniform float fogNear,fogFar;varying float vFog;
+export const FOG_F=`uniform vec3 fogColor;uniform float fogNear,fogFar,detail;varying float vFog;
 vec3 applyFog(vec3 c){return mix(c,fogColor,smoothstep(fogNear,fogFar,vFog)*.92);}`;
 
 /* ---------- painted cumulus sky, baked once per map into an equirect texture ---------- */
 export function createSky(renderer,scene){
- const W=2048,H=1024,EL0=-.12,EL1=1.5708;
- const rt=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false});
+ const EL0=-.12,EL1=1.5708;
+ const rt=new THREE.WebGLRenderTarget(2048,1024,{depthBuffer:false});
  rt.texture.wrapS=THREE.RepeatWrapping;
  const bakeScene=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 
@@ -79,19 +79,21 @@ export function createSky(renderer,scene){
  geo.setAttribute('puff',new THREE.InstancedBufferAttribute(new Float32Array(all.flat()),4));
  geo.instanceCount=all.length;
  const puffMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
-  uniforms:{lit:{value:C('#ffffff')},shade:{value:C('#8fb4e6')},deep:{value:C('#6f97d8')},alpha:{value:1},sunSide:{value:-.55}},
+  uniforms:{lit:{value:C('#ffffff')},shade:{value:C('#8fb4e6')},deep:{value:C('#6f97d8')},alpha:{value:1},sunSide:{value:-.55},fine:{value:0}},
   vertexShader:`attribute vec4 puff;varying vec2 vP;varying vec4 vI;
   void main(){vP=position.xy*1.45;vI=puff;
    float el=puff.y+position.y*puff.z*1.45;float az=puff.x+position.x*puff.z*1.45/max(.3,cos(puff.y));
    gl_Position=vec4(az/6.28318*2.-1.,(el-(${EL0}))/(${(EL1-EL0).toFixed(4)})*2.-1.,0.,1.);}`,
-  fragmentShader:`varying vec2 vP;varying vec4 vI;uniform vec3 lit,shade,deep;uniform float alpha,sunSide;${NOISE_GLSL}
+  fragmentShader:`varying vec2 vP;varying vec4 vI;uniform vec3 lit,shade,deep;uniform float alpha,sunSide,fine;${NOISE_GLSL}
   void main(){
    vec2 s=vP*2.6+vI.w*37.;
    float n=fbm(s),n2=fbm(s*2.7+9.);
    float d=length(vP)+(n-.47)*.75+(n2-.47)*.28;
-   float a=smoothstep(1.04,.93,d);
+   float n3=(fbm(s*7.3+4.)-.47)*fine;
+   d+=n3*.14;
+   float a=smoothstep(mix(1.04,1.005,fine),mix(.93,.965,fine),d);
    if(a<.01)discard;
-   float l=dot(vP,normalize(vec2(sunSide,.85)))+(n-.47)*.9+(n2-.47)*.45;
+   float l=dot(vP,normalize(vec2(sunSide,.85)))+(n-.47)*.9+(n2-.47)*.45+n3*.4;
    vec3 c=mix(shade,lit,smoothstep(-.14,.12,l));
    c=mix(deep,c,smoothstep(-.75,-.3,l));
    float low=1.-smoothstep(.02,.1,vI.y);
@@ -115,5 +117,6 @@ export function createSky(renderer,scene){
   p.lit.value.set(t.cloud[0]);p.shade.value.set(t.cloud[1]);p.deep.value.set(t.cloud[2]);p.alpha.value=t.cloudA;
   const prev=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(bakeScene,cam);renderer.setRenderTarget(prev);
  }
- return {dome,bake};
+ function setQuality(width,fine){const w=Math.min(width,renderer.capabilities.maxTextureSize);rt.setSize(w,w/2);puffMat.uniforms.fine.value=fine;}
+ return {dome,bake,setQuality};
 }

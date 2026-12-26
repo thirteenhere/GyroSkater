@@ -9,14 +9,14 @@ const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{w:{value:.011}
  vertexShader:'uniform float w;void main(){vec3 n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);mv.xyz+=n*w;gl_Position=projectionMatrix*mv;}',
  fragmentShader:'void main(){gl_FragColor=vec4(.07,.07,.14,1.);}'});
 function M(geo,mat,parent,outline=true){const m=new THREE.Mesh(geo,mat);if(outline){const o=new THREE.Mesh(geo,ink);m.add(o);}parent&&parent.add(m);return m;}
-const ell=(r,sx,sy,sz,mat,parent,ol)=>{const m=M(new THREE.SphereGeometry(r,18,14).scale(sx,sy,sz),mat,parent,ol);return m;};
+const ell=(r,sx,sy,sz,mat,parent,ol)=>{const m=M(new THREE.SphereGeometry(r,36,26).scale(sx,sy,sz),mat,parent,ol);return m;};
 
 /* tapered limb stretched between two points */
 const UP=new THREE.Vector3(0,1,0),_d=new THREE.Vector3();
 function limb(r0,r1,mat,parent){
  const g=new THREE.Group();
- const c=M(new THREE.CylinderGeometry(r1,r0,1,12,1,true).translate(0,.5,0),mat,g);
- const a=M(new THREE.SphereGeometry(r0,12,10),mat,g),b=M(new THREE.SphereGeometry(r1,12,10),mat,g);
+ const c=M(new THREE.CylinderGeometry(r1,r0,1,28,1,true).translate(0,.5,0),mat,g);
+ const a=M(new THREE.SphereGeometry(r0,28,20),mat,g),b=M(new THREE.SphereGeometry(r1,28,20),mat,g);
  parent.add(g);
  g.set=(p,q)=>{g.position.copy(p);_d.subVectors(q,p);const L=_d.length();g.quaternion.setFromUnitVectors(UP,_d.divideScalar(L||1));c.scale.y=L;b.position.y=L;};
  return g;
@@ -63,7 +63,7 @@ export function makeSkater(look,boardColor,opts={}){
  const skirt=M(new THREE.CylinderGeometry(.145,.19,.19,18,1,true),bottom,pelvis,false);skirt.position.y=-.07;skirt.scale.z=.82;bottom.side=THREE.DoubleSide;
  const torso=new THREE.Group();pelvis.add(torso);
  const prof=[[0,0],[.135,.01],[.142,.07],[.128,.17],[.15,.28],[.17,.37],[.158,.45],[.1,.51],[.052,.535],[0,.54]].map(p=>new THREE.Vector2(p[0],p[1]));
- M(new THREE.LatheGeometry(prof,22),top,torso).scale.set(1.08,1,.74);
+ M(new THREE.LatheGeometry(prof,44),top,torso).scale.set(1.08,1,.74);
  M(new THREE.TorusGeometry(.14,.02,8,22).rotateX(Math.PI/2),sleeve,torso,false).position.y=.045;torso.children[1].scale.z=.76;
  if(look.hood!==false){const hd=ell(.1,1.15,.62,.72,sleeve,torso);hd.position.set(0,.47,.09);}
  ell(.078,1,1.15,1,sleeve,torso,false).position.set(-.14,.43,0);ell(.078,1,1.15,1,sleeve,torso,false).position.set(.14,.43,0);

@@ -17,6 +17,11 @@
 | Jump | J | JUMP, tap, or swipe up |
 | Pause | P / Esc | pause button |
 
+## Graphics
+Low · Mid · High · **Ultra** · **Max** (menu and pause screen; saved on the device).
+Ultra and Max render at higher resolution with sharper sky and leaf textures, fuller trees and finer road/grass detail,
+and never lower the resolution by themselves. They need a strong phone or PC. Mid and High adjust resolution to keep the frame rate up.
+
 ## Scoring
 Pass Ren +250 · slide through bends (longer = more) · close pass on a car +50 · star +25.
 
