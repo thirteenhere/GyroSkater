@@ -1,6 +1,6 @@
 # Gyro Skater Thirteen
 
-▶ Live: https://thirteenhere.github.io/GyroSkaterV2/
+▶ Live: https://thirteenhere.github.io/GyroSkater/
 
 3D longboard downhill on a wet coastal road, in an anime-painted style.
 
